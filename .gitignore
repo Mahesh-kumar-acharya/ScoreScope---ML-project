@@ -7,6 +7,10 @@ __pycache__/
 *.so
 
 # Distribution / packaging
+<<<<<<< HEAD
+=======
+artifacts
+>>>>>>> 3a409c1c288c520d2349a8f1c688445963a2f1ed
 .Python
 build/
 develop-eggs/
