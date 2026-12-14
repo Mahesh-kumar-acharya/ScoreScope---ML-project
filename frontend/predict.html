@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScoreScope — Student Exam Performance Predictor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0b0e14; --surface:#131826; --surface-2:#1a2133; --border:#253050;
+            --text:#e8ecf4; --muted:#8b95ad; --accent:#6c8cff; --accent-2:#a78bfa;
+            --good:#34d399; --warn:#fbbf24; --bad:#f87171; --radius:16px; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',system-ui,sans-serif; background:var(--bg); color:var(--text); min-height:100vh;
+            background-image: radial-gradient(800px 400px at 85% -10%, rgba(108,140,255,.14), transparent), radial-gradient(700px 400px at -10% 110%, rgba(167,139,250,.10), transparent); }
+        .wrap { max-width:1140px; margin:0 auto; padding:32px 24px 80px; }
+        header { display:flex; align-items:center; justify-content:space-between; margin-bottom:48px; }
+        .logo { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--text); }
+        .logo-mark { width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--accent-2)); display:grid; place-items:center; font-weight:800; font-size:18px; color:#0b0e14; font-family:'Sora',sans-serif; }
+        .logo h1 { font-family:'Sora',sans-serif; font-size:20px; font-weight:700; letter-spacing:-.02em; }
+        .logo small { display:block; color:var(--muted); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+        .hero-tag { font-size:12px; color:var(--muted); border:1px solid var(--border); padding:7px 14px; border-radius:999px; background:rgba(255,255,255,.02); }
+        .hero { text-align:center; margin-bottom:48px; }
+        .hero h2 { font-family:'Sora',sans-serif; font-size:clamp(28px,4.5vw,44px); font-weight:800; letter-spacing:-.03em; }
+        .hero h2 span { background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+        .hero p { color:var(--muted); margin-top:12px; max-width:560px; margin-inline:auto; font-size:15px; }
+        .grid { display:grid; grid-template-columns:1.15fr .85fr; gap:24px; align-items:start; }
+        @media (max-width:900px){ .grid { grid-template-columns:1fr; } }
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:28px; }
+        .card h3 { font-family:'Sora',sans-serif; font-size:16px; font-weight:700; margin-bottom:4px; }
+        .card .sub { color:var(--muted); font-size:13px; margin-bottom:24px; }
+        .field { margin-bottom:18px; }
+        .field label { display:block; font-size:13px; font-weight:600; margin-bottom:7px; color:#c6cede; }
+        .field label em { font-style:normal; color:var(--muted); font-weight:400; font-size:12px; }
+        select, input[type=number] { width:100%; padding:12px 14px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); font-size:14px; outline:none; transition:border-color .15s, box-shadow .15s; appearance:none; }
+        select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b95ad' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; }
+        select:focus, input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(108,140,255,.15); }
+        .score-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .actions { display:flex; gap:12px; margin-top:26px; }
+        .btn-primary { flex:1; padding:14px; border:none; border-radius:10px; cursor:pointer; font-family:'Sora',sans-serif; font-weight:700; font-size:14px; color:#0b0e14; background:linear-gradient(135deg,var(--accent),var(--accent-2)); transition:transform .12s, box-shadow .12s; }
+        .btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(108,140,255,.35); }
+        .btn-ghost { padding:14px 18px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; background:var(--surface-2); color:var(--muted); border:1px solid var(--border); transition:color .15s, border-color .15s; }
+        .btn-ghost:hover { color:var(--text); border-color:#3b4a75; }
+        .result-empty { text-align:center; padding:60px 10px; color:var(--muted); }
+        .result-empty .icon { font-size:40px; margin-bottom:14px; }
+        .gauge-box { text-align:center; margin-bottom:26px; display:none; }
+        .gauge-wrap { position:relative; width:190px; height:190px; margin:0 auto 8px; }
+        .gauge-wrap svg { transform:rotate(-90deg); }
+        .gauge-bg { stroke:var(--surface-2); }
+        .gauge-fg { stroke:url(#gaugeGrad); stroke-linecap:round; transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1); }
+        .gauge-num { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .gauge-num .val { font-family:'JetBrains Mono',monospace; font-size:44px; font-weight:700; }
+        .gauge-num .unit { color:var(--muted); font-size:12px; letter-spacing:.1em; text-transform:uppercase; }
+        .grade-chip { display:inline-block; padding:6px 16px; border-radius:999px; font-weight:700; font-size:13px; font-family:'Sora',sans-serif; }
+        .grade-A { background:rgba(52,211,153,.15); color:var(--good); }
+        .grade-B { background:rgba(108,140,255,.15); color:var(--accent); }
+        .grade-C { background:rgba(167,139,250,.15); color:var(--accent-2); }
+        .grade-D { background:rgba(251,191,36,.15); color:var(--warn); }
+        .grade-F { background:rgba(248,113,113,.15); color:var(--bad); }
+        .bench { margin:26px 0; display:none; }
+        .bench h4, .tips h4 { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; font-family:'Sora',sans-serif; }
+        .bench-row { margin-bottom:12px; }
+        .bench-row .lbl { display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:5px; }
+        .bench-row .lbl b { font-family:'JetBrains Mono',monospace; color:var(--accent); }
+        .bar { height:7px; border-radius:99px; background:var(--surface-2); overflow:hidden; position:relative; }
+        .bar .you { position:absolute; inset:0; width:0; border-radius:99px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width 1s cubic-bezier(.22,1,.36,1); }
+        .bar .avg-line { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--muted); border-radius:2px; }
+        .legend { display:flex; gap:16px; font-size:11.5px; color:var(--muted); margin-top:10px; }
+        .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+        .tips { display:none; }
+        .tips ul { list-style:none; }
+        .tips li { display:flex; gap:11px; font-size:13.5px; color:#c6cede; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.04); }
+        .tips li:last-child { border:none; }
+        .tips li .dot { color:var(--accent); font-weight:700; }
+        .note { font-size:12px; color:var(--muted); margin-top:14px; text-align:center; }
+        .note a { color:var(--accent); }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <a class="logo" href="index.html">
+            <div class="logo-mark">S</div>
+            <h1>ScoreScope<small>ML Exam Predictor</small></h1>
+        </a>
+        <div class="hero-tag">Static demo · score estimated client-side</div>
+    </header>
+
+    <div class="hero">
+        <h2>Know the score <span>before the exam.</span></h2>
+        <p>Feed in a student profile and get an instant predicted math score, a letter grade, and a personalized study plan.</p>
+    </div>
+
+    <div class="grid">
+        <section class="card">
+            <h3>Student Profile</h3>
+            <p class="sub">All fields shift the predicted score.</p>
+            <form id="predForm" autocomplete="off">
+                <div class="score-row">
+                    <div class="field"><label>Gender</label>
+                        <select name="gender" required>
+                            <option value="" selected disabled>Select…</option>
+                            <option value="male">Male</option><option value="female">Female</option>
+                        </select></div>
+                    <div class="field"><label>Ethnicity</label>
+                        <select name="race_ethnicity" required>
+                            <option value="" selected disabled>Select…</option>
+                            <option value="group A">Group A</option><option value="group B">Group B</option>
+                            <option value="group C">Group C</option><option value="group D">Group D</option>
+                            <option value="group E">Group E</option>
+                        </select></div>
+                </div>
+                <div class="field"><label>Parental Education</label>
+                    <select name="parental_level_of_education" required>
+                        <option value="" selected disabled>Select highest level…</option>
+                        <option value="some high school">Some high school</option>
+                        <option value="high school">High school</option>
+                        <option value="some college">Some college</option>
+                        <option value="associate's degree">Associate's degree</option>
+                        <option value="bachelor's degree">Bachelor's degree</option>
+                        <option value="master's degree">Master's degree</option>
+                    </select></div>
+                <div class="score-row">
+                    <div class="field"><label>Lunch Type</label>
+                        <select name="lunch" required>
+                            <option value="" selected disabled>Select…</option>
+                            <option value="standard">Standard</option>
+                            <option value="free/reduced">Free / Reduced</option>
+                        </select></div>
+                    <div class="field"><label>Test Prep <em>· course</em></label>
+                        <select name="test_preparation_course" required>
+                            <option value="" selected disabled>Select…</option>
+                            <option value="none">Not taken</option>
+                            <option value="completed">Completed</option>
+                        </select></div>
+                </div>
+                <div class="score-row">
+                    <div class="field"><label>Reading Score <em>/ 100</em></label>
+                        <input type="number" name="reading_score" min="0" max="100" placeholder="e.g. 72" required></div>
+                    <div class="field"><label>Writing Score <em>/ 100</em></label>
+                        <input type="number" name="writing_score" min="0" max="100" placeholder="e.g. 74" required></div>
+                </div>
+                <div class="actions">
+                    <button class="btn-primary" type="submit">Predict Math Score →</button>
+                    <button class="btn-ghost" type="button" id="randomBtn">🎲 Random student</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="result-empty" id="emptyState">
+                <div class="icon">📊</div>
+                <p><strong style="color:#e8ecf4">No prediction yet.</strong><br>
+                Fill in the student profile and hit predict — your score card appears here.</p>
+            </div>
+
+            <div class="gauge-box" id="gaugeBox">
+                <div class="gauge-wrap">
+                    <svg width="190" height="190" viewBox="0 0 190 190">
+                        <defs><linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#6c8cff"/><stop offset="100%" stop-color="#a78bfa"/>
+                        </linearGradient></defs>
+                        <circle class="gauge-bg" cx="95" cy="95" r="82" fill="none" stroke-width="13"/>
+                        <circle class="gauge-fg" id="gaugeArc" cx="95" cy="95" r="82" fill="none" stroke-width="13"
+                                stroke-dasharray="515.2" stroke-dashoffset="515.2"/>
+                    </svg>
+                    <div class="gauge-num">
+                        <span class="val" id="scoreVal">0</span>
+                        <span class="unit">/ 100 math</span>
+                    </div>
+                </div>
+                <span class="grade-chip" id="gradeChip">—</span>
+            </div>
+
+            <div class="bench" id="bench">
+                <h4>vs. dataset average</h4>
+                <div id="benchRows"></div>
+                <div class="legend">
+                    <span><i style="background:linear-gradient(90deg,#6c8cff,#a78bfa)"></i>This student</span>
+                    <span><i style="background:#3b4a75"></i>Dataset average</span>
+                </div>
+            </div>
+
+            <div class="tips" id="tips">
+                <h4>Personalized study plan</h4>
+                <ul id="tipsList"></ul>
+            </div>
+
+            <p class="note">Static demo mode. Connect the Flask backend for the real ML model — see <a href="https://github.com/Mahesh-kumar-acharya/mlproject">the repo</a>.</p>
+        </section>
+    </div>
+</div>
+
+<script>
+const AVG = { math: 66.1, reading: 69.2, writing: 68.1 };
+
+function gradeBand(s){
+    if (s >= 90) return ["A","Excellent"];
+    if (s >= 80) return ["B","Strong"];
+    if (s >= 70) return ["C","Proficient"];
+    if (s >= 60) return ["D","Needs work"];
+    return ["F","At risk"];
+}
+
+// Client-side heuristic standing in for the ML model (static demo)
+function estimateScore(d){
+    let s = 30
+        + d.reading * 0.28
+        + d.writing * 0.27
+        + (d.parentEd === "master's degree" ? 7 : d.parentEd === "bachelor's degree" ? 6 :
+           d.parentEd === "associate's degree" ? 4 : d.parentEd === "some college" ? 3 :
+           d.parentEd === "high school" ? 1 : 0)
+        + (d.lunch === "standard" ? 5 : 0)
+        + (d.prep === "completed" ? 6 : 0)
+        + (["group E","group D","group C"].includes(d.eth) ? 2 : 0);
+    return Math.max(0, Math.min(100, s));
+}
+
+function buildTips(d, score){
+    const t = [];
+    if (d.reading < 60 || d.writing < 60){
+        const weak = d.reading <= d.writing ? "reading" : "writing";
+        t.push(`Your ${weak} score is below 60 — 30 min/day of comprehension practice is the highest-leverage fix.`);
+    } else if (score >= 80) t.push("Strong profile. Keep the routine and add timed past papers to lock it in.");
+    else t.push("Solid literacy scores — daily short practice sets will convert them into a higher math score.");
+    if (d.prep !== "completed") t.push("Students who complete test-prep score ~5–8 points higher on average. Enroll before the exam.");
+    if (d.lunch === "free/reduced") t.push("Ask your school about free tutoring / after-school support — it meaningfully closes the gap.");
+    if (["high school","some high school"].includes(d.parentEd)) t.push("Try structured practice: study group, library sessions or Khan Academy.");
+    t.push("Do 3 timed past papers this week; losing time costs more marks than losing knowledge.");
+    return t.slice(0, 4);
+}
+
+function renderBench(rows){
+    document.getElementById('benchRows').innerHTML = rows.map(([label, mine, avg]) => `
+        <div class="bench-row">
+            <div class="lbl"><span>${label}</span><b>${mine}</b></div>
+            <div class="bar">
+                <span class="you" data-w="${Math.min(100,mine)}"></span>
+                <div class="avg-line" style="left:${avg}%"></div>
+            </div>
+        </div>`).join('');
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+        document.querySelectorAll('.bar .you').forEach(b => b.style.width = b.dataset.w + '%')));
+}
+
+document.getElementById('predForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = e.target;
+    const d = {
+        gender: f.gender.value, eth: f.race_ethnicity.value,
+        parentEd: f.parental_level_of_education.value, lunch: f.lunch.value,
+        prep: f.test_preparation_course.value,
+        reading: +f.reading_score.value, writing: +f.writing_score.value
+    };
+    const score = estimateScore(d);
+    const [grade, band] = gradeBand(score);
+
+    document.getElementById('emptyState').style.display = 'none';
+    document.getElementById('gaugeBox').style.display = 'block';
+    document.getElementById('bench').style.display = 'block';
+    document.getElementById('tips').style.display = 'block';
+
+    const chip = document.getElementById('gradeChip');
+    chip.className = 'grade-chip grade-' + grade;
+    chip.textContent = `${grade} · ${band}`;
+
+    const arc = document.getElementById('gaugeArc');
+    arc.style.strokeDashoffset = 515.2;
+    requestAnimationFrame(() => requestAnimationFrame(() =>
+        arc.style.strokeDashoffset = (515.2 - (score/100)*515.2).toFixed(1)));
+
+    const valEl = document.getElementById('scoreVal');
+    const start = performance.now(), dur = 1100;
+    (function tick(now){
+        const p = Math.min(1, (now-start)/dur), ease = 1-Math.pow(1-p,3);
+        valEl.textContent = (score*ease).toFixed(1);
+        if (p < 1) requestAnimationFrame(tick);
+    })(start);
+
+    renderBench([
+        ["Predicted math", score.toFixed(1), AVG.math],
+        ["Reading (yours)", d.reading, AVG.reading],
+        ["Writing (yours)", d.writing, AVG.writing],
+    ]);
+
+    document.getElementById('tipsList').innerHTML =
+        buildTips(d, score).map(t => `<li><span class="dot">→</span><span>${t}</span></li>`).join('');
+});
+
+const pick = (name, opts) => {
+    const el = document.querySelector(`[name="${name}"]`);
+    el.value = opts[Math.floor(Math.random()*opts.length)];
+};
+document.getElementById('randomBtn').addEventListener('click', () => {
+    pick('gender', ['male','female']);
+    pick('race_ethnicity', ['group A','group B','group C','group D','group E']);
+    pick('parental_level_of_education', ["some high school","high school","some college","associate's degree","bachelor's degree","master's degree"]);
+    pick('lunch', ['standard','free/reduced']);
+    pick('test_preparation_course', ['none','completed']);
+    document.querySelector('[name="reading_score"]').value = 40 + Math.floor(Math.random()*61);
+    document.querySelector('[name="writing_score"]').value = 40 + Math.floor(Math.random()*61);
+});
+</script>
+</body>
+</html>
