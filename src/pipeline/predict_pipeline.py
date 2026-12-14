@@ -5,14 +5,16 @@ import pandas as pd
 from src.execption import CustomException
 from src.utils import load_object
 
+# Resolve artifacts relative to the project root so it works
+# both locally and inside serverless (Vercel) bundles
 class PredictPipleine:
     def __init__(self):
-        pass
+        self.artifacts_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "artifacts")
 
     def predict(self, features):
         try:
-            model_path = os.path.join("artifacts", "model.pkl")
-            preprocessor_path = os.path.join('artifacts', 'preprocessor.pkl')
+            model_path = os.path.join(self.artifacts_dir, "model.pkl")
+            preprocessor_path = os.path.join(self.artifacts_dir, 'preprocessor.pkl')
 
             model = load_object(model_path)
             print("Before Loading")
